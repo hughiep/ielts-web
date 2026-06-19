@@ -13,6 +13,8 @@ import { useEffect, useState } from 'react'
 
 import type { QuestionSection, ReadingTest } from '@/modules/reading/types'
 
+import { BookmarkButton } from './BookmarkButton'
+import { NotesPanel } from './NotesPanel'
 import { PassagePanel } from './PassagePanel'
 import { getFallbackNumbers, getItemNumber, QuestionRenderer } from './questions/QuestionRenderer'
 
@@ -153,15 +155,21 @@ export function TestClient({ book, test }: { book: string; test: ReadingTest }) 
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.85fr)]">
-        <PassagePanel passage={passage} />
+        <div className="space-y-4">
+          <PassagePanel book={book} passage={passage} testId={test.test} />
+          <NotesPanel book={book} passageId={passage.passage} testId={test.test} />
+        </div>
 
         <div className="space-y-4">
           {passage.questions.map((section) => (
             <Card key={`${section.range}-${section.type}`}>
               <CardHeader className="flex-col items-start gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Chip variant="soft">Questions {section.range}</Chip>
-                  <Chip color="accent" variant="soft">{section.type.replace(/_/g, ' ')}</Chip>
+                <div className="flex w-full flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Chip variant="soft">Questions {section.range}</Chip>
+                    <Chip color="accent" variant="soft">{section.type.replace(/_/g, ' ')}</Chip>
+                  </div>
+                  <BookmarkButton book={book} passageId={passage.passage} questionNumber={sectionNumbers(section)[0] ?? null} testId={test.test} />
                 </div>
                 <p className="text-sm text-default-600">{section.instruction}</p>
                 {section.word_limit ? <p className="text-xs font-medium text-default-500">{section.word_limit}</p> : null}
