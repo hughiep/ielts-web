@@ -13,7 +13,7 @@ export type QuestionType =
   | 'SHORT_ANSWER'
 
 export interface QuestionItem {
-  number: number
+  number?: number
   text?: string
   answer: string
   options?: Record<string, string>
@@ -41,6 +41,7 @@ export interface QuestionSection {
   options?: Array<string | { id: string; text: string }>
   headings?: HeadingItem[]
   example?: { text: string; answer: string }
+  answers?: Record<string, string>
 }
 
 export interface Passage {

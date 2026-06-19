@@ -6,7 +6,6 @@ import {
   CardContent,
   CardHeader,
   Chip,
-  Input,
   Modal,
   useOverlayState,
 } from '@heroui/react'
@@ -15,6 +14,7 @@ import { useEffect, useState } from 'react'
 import type { QuestionSection, ReadingTest } from '@/modules/reading/types'
 
 import { PassagePanel } from './PassagePanel'
+import { getFallbackNumbers, getItemNumber, QuestionRenderer } from './questions/QuestionRenderer'
 
 const TIME_LIMIT_SECONDS = 60 * 60
 
@@ -25,11 +25,10 @@ interface SubmitResult {
 }
 
 function sectionNumbers(section: QuestionSection) {
-  return [...(section.items || []), ...(section.statements || [])].map((item) => item.number)
-}
+  const itemNumbers = (section.items || []).map((_, index) => getItemNumber(section, index))
+  const statementNumbers = (section.statements || []).map((item) => item.number)
 
-function optionText(option: string | { id: string; text: string }) {
-  return typeof option === 'string' ? option : `${option.id}. ${option.text}`
+  return [...itemNumbers, ...statementNumbers, ...getFallbackNumbers(section)]
 }
 
 export function TestClient({ book, test }: { book: string; test: ReadingTest }) {
@@ -168,30 +167,7 @@ export function TestClient({ book, test }: { book: string; test: ReadingTest }) 
                 {section.word_limit ? <p className="text-xs font-medium text-default-500">{section.word_limit}</p> : null}
               </CardHeader>
               <CardContent className="space-y-4">
-                {section.example ? (
-                  <div className="rounded-xl bg-default-50 p-3 text-sm text-default-600">
-                    Example: {section.example.text} Answer: {section.example.answer}
-                  </div>
-                ) : null}
-                {section.options?.length ? (
-                  <div className="flex flex-wrap gap-2">
-                    {section.options.map((option) => (
-                      <Chip key={optionText(option)} variant="secondary">{optionText(option)}</Chip>
-                    ))}
-                  </div>
-                ) : null}
-                {[...(section.items || []), ...(section.statements || [])].map((item) => (
-                  <label className="block space-y-2" key={item.number}>
-                    <span className="text-sm font-medium">Question {item.number}</span>
-                    {item.text ? <span className="block text-sm text-default-500">{item.text}</span> : null}
-                    <Input
-                      disabled={!!result}
-                      onChange={(event) => updateAnswer(item.number, event.target.value)}
-                      value={answers[item.number] || ''}
-                      variant="primary"
-                    />
-                  </label>
-                ))}
+                <QuestionRenderer answers={answers} disabled={!!result} onAnswer={updateAnswer} section={section} />
               </CardContent>
             </Card>
           ))}

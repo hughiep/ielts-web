@@ -1,7 +1,20 @@
-import type { ReadingTest, ScoreDetail, ScoreResult } from './types'
+import type { QuestionSection, ReadingTest, ScoreDetail, ScoreResult } from './types'
 
 function normalizeAnswer(value: string) {
   return value.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+function getRangeStart(range: string) {
+  const [start] = range.split('-')
+  const value = Number(start)
+
+  return Number.isFinite(value) ? value : 0
+}
+
+function getItemNumber(section: QuestionSection, index: number) {
+  const number = section.items?.[index]?.number
+
+  return typeof number === 'number' ? number : getRangeStart(section.range) + index
 }
 
 function collectCorrectAnswers(test: ReadingTest) {
@@ -9,8 +22,9 @@ function collectCorrectAnswers(test: ReadingTest) {
 
   for (const passage of test.passages) {
     for (const section of passage.questions) {
-      for (const item of section.items || []) answers[String(item.number)] = item.answer
+      for (const [index, item] of (section.items || []).entries()) answers[String(getItemNumber(section, index))] = item.answer
       for (const statement of section.statements || []) answers[String(statement.number)] = statement.answer
+      Object.assign(answers, section.answers)
     }
   }
 
