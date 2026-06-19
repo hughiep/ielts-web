@@ -18,5 +18,5 @@ export const revalidatePathServerFn = async (path: string) => {
  * Invalidate server-side cache as a server action
  */
 export const revalidateTagServerFn = async (tag: string) => {
-  return revalidateTag(tag)
+  return revalidateTag(tag, 'max')
 }

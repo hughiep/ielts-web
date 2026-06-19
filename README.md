@@ -1,4 +1,4 @@
-# [Project] - Frontend
+# IELTS Web
 
 ## Prerequisites
 
@@ -9,6 +9,20 @@
 
 ```bash
 pnpm install
+```
+
+## Environment
+
+Local development placeholders live in `.env.development`:
+
+```dotenv
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_API_BASE_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=replace-with-google-client-id
+GOOGLE_CLIENT_SECRET=replace-with-google-client-secret
+JWT_SECRET=replace-with-at-least-32-random-characters
+DATABASE_PATH=./data/ielts.sqlite
+READING_DATA_DIR=../reading/data
 ```
 
 ## Development
@@ -23,6 +37,13 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ```bash
 pnpm run build
+```
+
+## Checks
+
+```bash
+pnpm test
+pnpm typecheck
 ```
 
 ## Production
