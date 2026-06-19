@@ -138,7 +138,7 @@ export function getDiagramUrl(bookId: string, filename: string): string
 - Navigation between passages is free (tab bar/stepper)
 - Interactive question components are Client Components (receives initial data from parent Server Component)
 - Answer state managed client-side via React state
-- Answers auto-save locally immediately, then sync to the in-progress attempt on the server with a debounce
+- Answers are kept in client-side React state during the active test session
 - Submit button always enabled (practice mode); clicking it shows a confirmation dialog listing unanswered questions
 - On confirm: `POST /api/attempts/[id]/submit` → server scores → redirect to review
 
@@ -223,7 +223,7 @@ interface QuestionUIProps {
 | status       | TEXT    | "in_progress" / "completed" / "expired"           |
 | score        | INTEGER | NULL until submitted; number correct after scoring  |
 | total        | INTEGER | Total questions                                     |
-| answers      | TEXT    | JSON `{qNum: userAnswer}`; draft during test        |
+| answers      | TEXT    | NULL until submitted; JSON `{qNum: userAnswer}` after submit |
 | details      | TEXT    | NULL until submitted; JSON per-question result      |
 | started_at   | TEXT    | ISO datetime when attempt starts                    |
 | completed_at | TEXT    | NULL until submitted; ISO datetime when submitted   |
@@ -289,7 +289,6 @@ _(Reading data served via Server Components — see Section 3)_
 | Endpoint                       | Method | Auth | Purpose                                      |
 | ------------------------------ | ------ | ---- | -------------------------------------------- |
 | `/api/attempts/start`          | POST   | Yes  | Create or resume an in-progress attempt      |
-| `/api/attempts/[id]/answers`   | PUT    | Yes  | Auto-save draft answers                      |
 | `/api/attempts/[id]/submit`    | POST   | Yes  | Submit, score, and complete an attempt       |
 | `/api/attempts`                | GET    | Yes  | User's attempt history                       |
 | `/api/attempts/[id]`           | GET    | Yes  | Single attempt for review or resume          |
@@ -330,14 +329,6 @@ _(Reading data served via Server Components — see Section 3)_
 }
 ```
 
-**Draft-save endpoint (`PUT /api/attempts/[id]/answers`) request body:**
-
-```json
-{
-  "answers": { "1": "preserve", "2": "F" }
-}
-```
-
 **Submit endpoint (`POST /api/attempts/[id]/submit`) request body:**
 
 ```json
@@ -366,7 +357,7 @@ _(Reading data served via Server Components — see Section 3)_
 
 ---
 
-## 8. Attempt Lifecycle, Timer, and Auto-save
+## 8. Attempt Lifecycle and Timer
 
 ### Attempt lifecycle
 
@@ -374,17 +365,17 @@ _(Reading data served via Server Components — see Section 3)_
 2. Client calls `POST /api/attempts/start` with `book`, `testId`, and `timeLimit`.
 3. Server returns an existing `in_progress` attempt for that user/test if one exists; otherwise creates a new attempt with `started_at`.
 4. Client renders countdown from `started_at + time_limit`.
-5. Each answer updates React state immediately, writes to localStorage immediately, and syncs to `PUT /api/attempts/[id]/answers` with a debounce.
-6. Refresh/crash restores from server draft answers first; localStorage can fill gaps if the last debounce did not finish.
-7. Submit scores against the read-only JSON answer key and marks attempt as `completed`.
-8. If time expires, client auto-submits current answers; server marks attempt as `expired` if submitted after the allowed window.
+5. Each answer updates React state only; progress is not persisted before submit.
+6. Refresh/crash loses unsubmitted answers for the current attempt.
+7. Submit sends current answers, scores against the read-only JSON answer key, and marks attempt as `completed`.
+8. If time expires while the page is open, client auto-submits current answers; server marks attempt as `expired` if submitted after the allowed window.
 
 ### Trust model
 
 - Server `started_at` is authoritative for elapsed time.
 - Client timer is display-only.
-- localStorage is a fast recovery layer, not the source of truth.
-- Server draft answers are the source of truth for in-progress recovery across refreshes and devices.
+- Answers are not persisted until submit.
+- `started_at`, `completed_at`, and `time_limit` are kept for history, time-spent display, and personalization/insights.
 
 ---
 
