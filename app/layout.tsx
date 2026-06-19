@@ -4,9 +4,11 @@ import '@/config'
 
 import type { Metadata } from 'next'
 
+import { Providers } from './providers'
+
 export const metadata: Metadata = {
-  title: 'App',
-  description: 'App description metadata',
+  title: 'IELTS Reading Practice',
+  description: 'Practice IELTS Reading tests and track your progress.',
 }
 
 export default function RootLayout({
@@ -16,7 +18,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`antialiased`}>{children}</body>
+      <body className="antialiased">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   )
 }
