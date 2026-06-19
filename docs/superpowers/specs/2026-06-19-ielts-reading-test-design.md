@@ -17,13 +17,18 @@ Browser                          Next.js App (single deployment)
 │  Lucide    │                  │                                            │
 │            │ ── JSON ──►      │  API Routes (mutations + queries)         │
 │            │ ◄── JSON ────    │  ├── /api/auth/*           (OAuth)        │
-└────────────┘                   │  ├── /api/attempts        (submit/history)│
-                                 │  └── /api/attempts/[id]   (review)       │
+└────────────┘                   │  ├── /api/attempts/*      (test attempts)│
+                                 │  ├── /api/notes/*         (user notes)   │
+                                 │  ├── /api/bookmarks/*     (bookmarks)    │
+                                 │  └── /api/preferences     (user prefs)   │
                                  │                                            │
                                  │  SQLite (better-sqlite3)                  │
                                  │  ├── users                               │
                                  │  ├── user_providers                      │
-                                 │  └── attempts                            │
+                                 │  ├── attempts                            │
+                                 │  ├── notes                               │
+                                 │  ├── bookmarks                           │
+                                 │  └── user_preferences                    │
                                  │                                            │
                                  │  reading/data/ (sibling JSON)            │
                                  └───────────────────────────────────────────┘
@@ -71,7 +76,7 @@ CREATE TABLE user_providers (
 
 ### Middleware
 
-- `/api/attempts/*` protected by auth middleware reading JWT cookie
+- `/api/attempts/*`, `/api/notes/*`, `/api/bookmarks/*`, `/api/preferences`, and `/api/trends` protected by auth middleware reading JWT cookie
 - Server Components for reading data check auth via `getServerSession()` before rendering (redirect to login if unauthenticated)
 
 ---
@@ -122,6 +127,8 @@ export function getDiagramUrl(bookId: string, filename: string): string
 /tests/[book]/[testId] → Test view (3 passages, one at a time)
 /history → Attempt history table
 /history/[attemptId] → Review: score summary + per-question breakdown
+/insights → Performance trend charts
+/bookmarks → Saved questions/passages
 ```
 
 ### 4.2 Test view
@@ -131,14 +138,22 @@ export function getDiagramUrl(bookId: string, filename: string): string
 - Navigation between passages is free (tab bar/stepper)
 - Interactive question components are Client Components (receives initial data from parent Server Component)
 - Answer state managed client-side via React state
+- Answers auto-save locally immediately, then sync to the in-progress attempt on the server with a debounce
 - Submit button always enabled (practice mode); clicking it shows a confirmation dialog listing unanswered questions
-- On confirm: `POST /api/attempts` → server scores → redirect to review
+- On confirm: `POST /api/attempts/[id]/submit` → server scores → redirect to review
 
 ### 4.3 Review page
 
 - Score summary header (score / total, percentage, time)
 - Per-passage review: show each question, user's answer (highlighted green/red), correct answer
 - Different display per type (e.g., for summary completion show the word-bank context)
+
+### 4.4 Personalization pages
+
+- `/insights` computes score trends from attempts over time; no separate trend storage is needed
+- `/bookmarks` lists saved passages/questions and links back into the test/review context
+- Notes are shown inline on passage/question review and editable from the test/review UI
+- Theme preference is stored per user and applied at layout level
 
 ---
 
@@ -205,13 +220,56 @@ interface QuestionUIProps {
 | user_id      | TEXT    | FK → users(id)                                      |
 | book         | TEXT    | e.g. "Cambridge-IELTS-1"                            |
 | test_id      | TEXT    | e.g. "Practice Test 1"                              |
-| score        | INTEGER | Number correct                                      |
+| status       | TEXT    | "in_progress" / "completed" / "expired"           |
+| score        | INTEGER | NULL until submitted; number correct after scoring  |
 | total        | INTEGER | Total questions                                     |
-| answers      | TEXT    | JSON `{qNum: userAnswer}`                           |
-| details      | TEXT    | JSON `{qNum: {correct, userAnswer, correctAnswer}}` |
-| completed_at | TEXT    | ISO datetime                                        |
+| answers      | TEXT    | JSON `{qNum: userAnswer}`; draft during test        |
+| details      | TEXT    | NULL until submitted; JSON per-question result      |
+| started_at   | TEXT    | ISO datetime when attempt starts                    |
+| completed_at | TEXT    | NULL until submitted; ISO datetime when submitted   |
+| time_limit   | INTEGER | Seconds, default 3600 for full Reading test         |
 
-Index: `idx_attempts_user` on `user_id`, `idx_attempts_completed` on `completed_at`.
+Index: `idx_attempts_user` on `user_id`, `idx_attempts_completed` on `completed_at`, `idx_attempts_active` on `(user_id, book, test_id, status)`.
+
+### user_preferences
+
+| Column        | Type    | Notes                        |
+| ------------- | ------- | ---------------------------- |
+| user_id       | TEXT    | PK, FK → users(id)           |
+| theme         | TEXT    | "light" / "dark" / "system"  |
+| timer_enabled | INTEGER | 0 or 1                       |
+| font_size     | TEXT    | "small" / "medium" / "large" |
+| updated_at    | TEXT    | ISO datetime                 |
+
+### notes
+
+| Column          | Type    | Notes                                                      |
+| --------------- | ------- | ---------------------------------------------------------- |
+| id              | TEXT    | UUID, PK                                                   |
+| user_id         | TEXT    | FK → users(id)                                             |
+| book            | TEXT    |                                                            |
+| test_id         | TEXT    |                                                            |
+| passage_id      | INTEGER | 1-based passage number                                     |
+| question_number | INTEGER | NULL if note is for passage-level, not a specific question |
+| text            | TEXT    | Note content                                               |
+| created_at      | TEXT    | ISO datetime                                               |
+| updated_at      | TEXT    | ISO datetime                                               |
+
+Index: `idx_notes_user_book` on `(user_id, book, test_id)`.
+
+### bookmarks
+
+| Column          | Type    | Notes                             |
+| --------------- | ------- | --------------------------------- |
+| id              | TEXT    | UUID, PK                          |
+| user_id         | TEXT    | FK → users(id)                    |
+| book            | TEXT    |                                   |
+| test_id         | TEXT    |                                   |
+| passage_id      | INTEGER | NULL if bookmarking entire test   |
+| question_number | INTEGER | NULL if bookmarking whole passage |
+| created_at      | TEXT    | ISO datetime                      |
+
+UNIQUE(user_id, book, test_id, passage_id, question_number).
 
 ---
 
@@ -225,17 +283,66 @@ Index: `idx_attempts_user` on `user_id`, `idx_attempts_completed` on `completed_
 | `/api/auth/me`       | GET    | Yes  | Get current user         |
 
 _(Reading data served via Server Components — see Section 3)_
-| `/api/attempts` | POST | Yes | Submit & score |
-| `/api/attempts` | GET | Yes | User's attempt history |
-| `/api/attempts/[id]` | GET | Yes | Single attempt for review |
 
-**Submit endpoint (`POST /api/attempts`) request body:**
+### Attempts
+
+| Endpoint                       | Method | Auth | Purpose                                      |
+| ------------------------------ | ------ | ---- | -------------------------------------------- |
+| `/api/attempts/start`          | POST   | Yes  | Create or resume an in-progress attempt      |
+| `/api/attempts/[id]/answers`   | PUT    | Yes  | Auto-save draft answers                      |
+| `/api/attempts/[id]/submit`    | POST   | Yes  | Submit, score, and complete an attempt       |
+| `/api/attempts`                | GET    | Yes  | User's attempt history                       |
+| `/api/attempts/[id]`           | GET    | Yes  | Single attempt for review or resume          |
+
+### Personalization
+
+| Endpoint           | Method | Auth | Purpose                 |
+| ------------------ | ------ | ---- | ----------------------- |
+| `/api/preferences` | GET    | Yes  | Get user preferences    |
+| `/api/preferences` | PUT    | Yes  | Update user preferences |
+
+| Endpoint          | Method | Auth | Purpose                                                                     |
+| ----------------- | ------ | ---- | --------------------------------------------------------------------------- |
+| `/api/notes`      | GET    | Yes  | List notes for a test/passage (query params: `book`, `testId`, `passageId`) |
+| `/api/notes`      | POST   | Yes  | Create a note                                                               |
+| `/api/notes/[id]` | PUT    | Yes  | Update a note                                                               |
+| `/api/notes/[id]` | DELETE | Yes  | Delete a note                                                               |
+
+| Endpoint              | Method | Auth | Purpose                 |
+| --------------------- | ------ | ---- | ----------------------- |
+| `/api/bookmarks`      | GET    | Yes  | List bookmarks for user |
+| `/api/bookmarks`      | POST   | Yes  | Toggle/add a bookmark   |
+| `/api/bookmarks/[id]` | DELETE | Yes  | Remove a bookmark       |
+
+### Trends
+
+| Endpoint      | Method | Auth | Purpose                                                                             |
+| ------------- | ------ | ---- | ----------------------------------------------------------------------------------- |
+| `/api/trends` | GET    | Yes  | Score history over time (computed from attempts table — no separate storage needed) |
+
+**Start endpoint (`POST /api/attempts/start`) request body:**
 
 ```json
 {
   "book": "Cambridge-IELTS-1",
   "testId": "Practice Test 1",
-  "answers": { "1": "preserve", "2": "F", ... }
+  "timeLimit": 3600
+}
+```
+
+**Draft-save endpoint (`PUT /api/attempts/[id]/answers`) request body:**
+
+```json
+{
+  "answers": { "1": "preserve", "2": "F" }
+}
+```
+
+**Submit endpoint (`POST /api/attempts/[id]/submit`) request body:**
+
+```json
+{
+  "answers": { "1": "preserve", "2": "F", "3": "chance" }
 }
 ```
 
@@ -259,7 +366,54 @@ _(Reading data served via Server Components — see Section 3)_
 
 ---
 
-## 8. Error & Loading States
+## 8. Attempt Lifecycle, Timer, and Auto-save
+
+### Attempt lifecycle
+
+1. User opens a test page.
+2. Client calls `POST /api/attempts/start` with `book`, `testId`, and `timeLimit`.
+3. Server returns an existing `in_progress` attempt for that user/test if one exists; otherwise creates a new attempt with `started_at`.
+4. Client renders countdown from `started_at + time_limit`.
+5. Each answer updates React state immediately, writes to localStorage immediately, and syncs to `PUT /api/attempts/[id]/answers` with a debounce.
+6. Refresh/crash restores from server draft answers first; localStorage can fill gaps if the last debounce did not finish.
+7. Submit scores against the read-only JSON answer key and marks attempt as `completed`.
+8. If time expires, client auto-submits current answers; server marks attempt as `expired` if submitted after the allowed window.
+
+### Trust model
+
+- Server `started_at` is authoritative for elapsed time.
+- Client timer is display-only.
+- localStorage is a fast recovery layer, not the source of truth.
+- Server draft answers are the source of truth for in-progress recovery across refreshes and devices.
+
+---
+
+## 9. Personalization
+
+### Notes
+
+- Users can write notes at passage level or question level.
+- Notes show inline on test/review pages.
+- Notes are private to the user.
+
+### Bookmarks
+
+- Users can bookmark a test, passage, or question.
+- Bookmarks are listed on `/bookmarks` and link back to the related test/review context.
+
+### Performance trends
+
+- `/insights` displays score over time, average score, best score, and recent attempts.
+- Trends are computed from `attempts`; no separate analytics table is needed.
+
+### Theme and display preferences
+
+- User can choose `light`, `dark`, or `system` theme.
+- Font size and timer preference are stored in `user_preferences`.
+
+---
+
+## 10. Error & Loading States
 
 **Per-page patterns:**
 
@@ -281,7 +435,7 @@ _(Reading data served via Server Components — see Section 3)_
 
 ---
 
-## 9. Dependencies Added
+## 11. Dependencies Added
 
 | Package                 | Purpose                                                                          |
 | ----------------------- | -------------------------------------------------------------------------------- |
@@ -293,10 +447,10 @@ All other dependencies already present: `next` (framework), `jose` (JWT), `lucid
 
 ---
 
-## 10. Non-goals
+## 12. Non-goals
 
 - No admin panel or question editing UI
 - No listening/speaking/writing modules (future)
-- No analytics dashboard
+- No admin analytics dashboard; user-facing score trends are included
 - No offline mode
 - No PWA
