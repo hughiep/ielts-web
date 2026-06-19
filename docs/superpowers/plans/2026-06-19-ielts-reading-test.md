@@ -1597,7 +1597,7 @@ git commit -m "feat: add reading personalization"
 **Interfaces:**
 - Produces: documented local setup and verified build.
 
-- [ ] **Step 1: Update README**
+- [x] **Step 1: Update README**
 
 Document env vars, Google OAuth callback URL, data directory requirement, SQLite path, and commands:
 
@@ -1609,7 +1609,7 @@ pnpm build
 pnpm dev
 ```
 
-- [ ] **Step 2: Run full checks**
+- [x] **Step 2: Run full checks**
 
 Run:
 
@@ -1621,7 +1621,7 @@ pnpm build
 
 Expected: all pass.
 
-- [ ] **Step 3: Manual smoke test**
+- [x] **Step 3: Manual smoke test**
 
 Run:
 
@@ -1639,7 +1639,12 @@ Manual checks:
 - Review shows correct/wrong answers.
 - Notes/bookmarks/preferences work for current user only.
 
-- [ ] **Step 4: Commit**
+Execution notes:
+- `pnpm test`, `pnpm typecheck`, and `pnpm build` passed on 2026-06-19.
+- `pnpm dev` smoke verified `/login` renders, `/api/auth/google` redirects to Google with the documented callback URL, and unauthenticated `/dashboard` redirects to `/login`.
+- Authenticated dashboard, test submission, history/review, and user-only notes/bookmarks/preferences were not fully browser-smoked because this environment has no real Google OAuth credentials or interactive browser session.
+
+- [x] **Step 4: Commit**
 
 ```bash
 git add README.md docs/superpowers/plans/2026-06-19-ielts-reading-test.md
