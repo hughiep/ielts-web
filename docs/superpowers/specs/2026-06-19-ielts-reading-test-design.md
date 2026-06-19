@@ -10,20 +10,23 @@ Single-page application for taking IELTS Reading practice tests. Users authentic
 
 ```ascii
 Browser                          Next.js App (single deployment)
-┌────────────┐                   ┌────────────────────────────────────┐
-│  React 19  │ ── HTTP ──►       │  API Routes                        │
-│  Tailwind  │ ◄── JSON ────     │  ├── /api/auth/*      (OAuth)     │
-│  Lucide    │                   │  ├── /api/books/*     (data)      │
-└────────────┘                   │  ├── /api/attempts/*  (results)   │
-                                 │  └── /api/reading/*   (JSON data) │
-                                 │                                    │
-                                 │  SQLite (better-sqlite3)          │
-                                 │  ├── users                        │
-                                 │  ├── user_providers               │
-                                 │  └── attempts                     │
-                                 │                                    │
-                                 │  reading/data/ (sibling JSON)     │
-                                 └────────────────────────────────────┘
+┌────────────┐                   ┌───────────────────────────────────────────┐
+│  React 19  │ ◄── Server       │  Server Components (reading data)         │
+│  Tailwind  │     Components   │  ├── dashboard/* (book/test listing)      │
+│  HeroUI    │     (HTML)       │  └── tests/* (passage + questions)        │
+│  Lucide    │                  │                                            │
+│            │ ── JSON ──►      │  API Routes (mutations + queries)         │
+│            │ ◄── JSON ────    │  ├── /api/auth/*           (OAuth)        │
+└────────────┘                   │  ├── /api/attempts        (submit/history)│
+                                 │  └── /api/attempts/[id]   (review)       │
+                                 │                                            │
+                                 │  SQLite (better-sqlite3)                  │
+                                 │  ├── users                               │
+                                 │  ├── user_providers                      │
+                                 │  └── attempts                            │
+                                 │                                            │
+                                 │  reading/data/ (sibling JSON)            │
+                                 └───────────────────────────────────────────┘
 ```
 
 - Single Next.js deployment handles all concerns
@@ -68,8 +71,8 @@ CREATE TABLE user_providers (
 
 ### Middleware
 
-- `/api/reading/*` and `/api/attempts/*` protected by auth middleware reading JWT cookie
-- All reading data endpoints require authentication (data is not publicly accessible)
+- `/api/attempts/*` protected by auth middleware reading JWT cookie
+- Server Components for reading data check auth via `getServerSession()` before rendering (redirect to login if unauthenticated)
 
 ---
 
@@ -79,15 +82,30 @@ Data follows the structure defined in `reading/DATA_STRUCTURE.md`: JSON files or
 
 ### Serving
 
-| Method | Path                                        | Purpose                                     |
-| ------ | ------------------------------------------- | ------------------------------------------- |
-| GET    | `/api/books`                                | List available books (reads data directory) |
-| GET    | `/api/books/[book]/tests`                   | List tests in a book                        |
-| GET    | `/api/books/[book]/tests/[testId]/passages` | All 3 passages + questions for a test       |
-| GET    | `/api/books/[book]/images/[filename]`       | Serve diagram PNGs                          |
+Reading data is loaded via **Server Components** (not API routes):
 
-- Reading JSON loaded at server startup and cached in memory for the lifetime of the process (no per-request disk reads)
+- `page.tsx` in `app/(dashboard)/tests/[book]/[testId]/page.tsx` is a Server Component that reads the JSON directly from disk and renders passage content into HTML
+- No client-side fetch needed for passages → zero round-trip latency, content arrives pre-rendered
+- Diagram images served as static files via Next.js `Image` component or `/public` symlink
+- Book/test listing pages are also Server Components reading the JSON directly
+
+**Performance:**
+
+- JSON loaded at server startup and cached in memory for the lifetime of the process
 - In development, file is read fresh on each request to pick up data changes
+
+### Data access layer
+
+A shared server-side utility module (`modules/reading/data.ts`) encapsulates reading the JSON, looking up books, tests, and passages — used by Server Components and by API routes (for scoring).
+
+```typescript
+// modules/reading/data.ts (server-only)
+export function getBooks(): Book[]
+export function getTests(bookId: string): TestSummary[]
+export function getTestData(bookId: string, testId: string): TestData
+export function getDiagramUrl(bookId: string, filename: string): string
+```
+
 - Images served as static files
 
 ---
@@ -108,9 +126,11 @@ Data follows the structure defined in `reading/DATA_STRUCTURE.md`: JSON files or
 
 ### 4.2 Test view
 
+- Test page is a **Server Component** — passage text and questions rendered into HTML at request time, zero client-fetch latency
 - User sees passage 1, answers questions, then proceeds to passage 2, etc.
 - Navigation between passages is free (tab bar/stepper)
-- Questions rendered by `QuestionRenderer` component switching on `section.type`
+- Interactive question components are Client Components (receives initial data from parent Server Component)
+- Answer state managed client-side via React state
 - Submit button always enabled (practice mode); clicking it shows a confirmation dialog listing unanswered questions
 - On confirm: `POST /api/attempts` → server scores → redirect to review
 
@@ -197,19 +217,17 @@ Index: `idx_attempts_user` on `user_id`, `idx_attempts_completed` on `completed_
 
 ## 7. API Endpoints
 
-| Endpoint                                    | Method | Auth | Purpose                   |
-| ------------------------------------------- | ------ | ---- | ------------------------- |
-| `/api/auth/google`                          | GET    | No   | Redirect to Google OAuth  |
-| `/api/auth/callback`                        | GET    | No   | Handle OAuth callback     |
-| `/api/auth/logout`                          | POST   | No   | Clear session             |
-| `/api/auth/me`                              | GET    | Yes  | Get current user          |
-| `/api/books`                                | GET    | Yes  | List books                |
-| `/api/books/[book]/tests`                   | GET    | Yes  | List tests in book        |
-| `/api/books/[book]/tests/[testId]/passages` | GET    | Yes  | Full test data            |
-| `/api/books/[book]/images/[filename]`       | GET    | Yes  | Serve diagram             |
-| `/api/attempts`                             | POST   | Yes  | Submit & score            |
-| `/api/attempts`                             | GET    | Yes  | User's attempt history    |
-| `/api/attempts/[id]`                        | GET    | Yes  | Single attempt for review |
+| Endpoint             | Method | Auth | Purpose                  |
+| -------------------- | ------ | ---- | ------------------------ |
+| `/api/auth/google`   | GET    | No   | Redirect to Google OAuth |
+| `/api/auth/callback` | GET    | No   | Handle OAuth callback    |
+| `/api/auth/logout`   | POST   | No   | Clear session            |
+| `/api/auth/me`       | GET    | Yes  | Get current user         |
+
+_(Reading data served via Server Components — see Section 3)_
+| `/api/attempts` | POST | Yes | Submit & score |
+| `/api/attempts` | GET | Yes | User's attempt history |
+| `/api/attempts/[id]` | GET | Yes | Single attempt for review |
 
 **Submit endpoint (`POST /api/attempts`) request body:**
 
@@ -265,10 +283,11 @@ Index: `idx_attempts_user` on `user_id`, `idx_attempts_completed` on `completed_
 
 ## 9. Dependencies Added
 
-| Package                 | Purpose                                   |
-| ----------------------- | ----------------------------------------- |
-| `better-sqlite3`        | SQLite driver for server-side persistence |
-| `@types/better-sqlite3` | Type definitions                          |
+| Package                 | Purpose                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `better-sqlite3`        | SQLite driver for server-side persistence                                        |
+| `@types/better-sqlite3` | Type definitions                                                                 |
+| `@heroui/react`         | Tailwind-based UI component library (replaces Radix primitives for new features) |
 
 All other dependencies already present: `next` (framework), `jose` (JWT), `lucide-react` (icons), `tailwindcss` (styling).
 
