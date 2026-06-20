@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  answerProgress,
+  badgeColorForType,
+  formatCountdown,
+  passageParagraphs,
+  questionNumbersForSection,
+} from '../modules/reading/components/exam-ui'
+import type { QuestionSection } from '../modules/reading/types'
+
+describe('reading exam ui helpers', () => {
+  it('collects item, statement, and answer-map question numbers without duplicates', () => {
+    const section: QuestionSection = {
+      range: '9-14',
+      type: 'MATCHING',
+      instruction: 'Match each item.',
+      items: [
+        { number: 9, text: 'First item', answer: 'A' },
+        { text: 'Second item', answer: 'B' },
+      ],
+      statements: [{ number: 12, text: 'Statement', answer: 'YES' }],
+      answers: { '14': 'C' },
+    }
+
+    expect(questionNumbersForSection(section)).toEqual([9, 10, 12, 14])
+  })
+
+  it('keeps paragraph breaks for readable passage rendering', () => {
+    expect(passageParagraphs('Title\n\nFirst paragraph.\n\nSecond paragraph.')).toEqual([
+      'Title',
+      'First paragraph.',
+      'Second paragraph.',
+    ])
+  })
+
+  it('formats countdown and computes answer progress', () => {
+    expect(formatCountdown(3599)).toBe('59:59')
+    expect(answerProgress([1, 2, 3], { 1: 'fire', 2: ' ', 3: 'YES' })).toEqual({
+      answered: 2,
+      total: 3,
+      percent: 67,
+    })
+  })
+
+  it('maps question types to generated-ui badge colors', () => {
+    expect(badgeColorForType('SUMMARY_COMPLETION')).toBe('blue')
+    expect(badgeColorForType('MATCHING')).toBe('amber')
+    expect(badgeColorForType('TFNG')).toBe('green')
+    expect(badgeColorForType('MULTIPLE_CHOICE')).toBe('purple')
+  })
+})
