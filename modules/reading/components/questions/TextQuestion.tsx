@@ -1,23 +1,30 @@
-import { Input } from '@heroui/react'
+import { ChevronDown } from 'lucide-react'
 
+import { BADGE_STYLES, badgeColorForType, formatOption, getFallbackNumbers, getItemNumber } from '../exam-ui'
 import type { QuestionUIProps } from './QuestionRenderer'
-import { formatOption, getFallbackNumbers, getItemNumber } from './QuestionRenderer'
+
+function QuestionPill({ n, color }: { n: number; color: keyof typeof BADGE_STYLES }) {
+  return <span className={`inline-flex h-[26px] min-w-[26px] shrink-0 items-center justify-center rounded-full text-xs font-bold ${BADGE_STYLES[color].number}`}>{n}</span>
+}
 
 export function TextQuestion({ section, answers, onAnswer, disabled }: QuestionUIProps) {
-  const fallbackNumbers = getFallbackNumbers(section)
+  const color = badgeColorForType(section.type)
   const hasWordBank = Boolean(section.options?.length)
+  const fallbackNumbers = getFallbackNumbers(section)
+  const itemNumbers = section.items?.map((_, index) => getItemNumber(section, index)) || []
+  const extraNumbers = fallbackNumbers.filter((number) => !itemNumbers.includes(number))
 
   return (
-    <div className="space-y-4">
-      {section.example ? (
-        <div className="rounded-xl bg-default-50 p-3 text-sm text-default-600">
-          Example: {section.example.text} Answer: {section.example.answer}
-        </div>
-      ) : null}
+    <div>
+      {section.example ? <div className="border-b border-border/40 py-2 text-xs text-muted-foreground">Example: {section.example.text} Answer: {section.example.answer}</div> : null}
 
       {hasWordBank ? (
-        <div className="flex flex-wrap gap-2 rounded-xl bg-default-50 p-3 text-sm text-default-600">
-          {section.options?.map((option) => <span key={formatOption(option)}>{formatOption(option)}</span>)}
+        <div className="flex flex-wrap gap-1.5 border-b border-border/40 py-2 text-xs text-muted-foreground">
+          {section.options?.map((option) => (
+            <span key={formatOption(option)} className="rounded border border-border bg-white px-2 py-0.5 font-medium text-foreground">
+              {formatOption(option)}
+            </span>
+          ))}
         </div>
       ) : null}
 
@@ -25,34 +32,53 @@ export function TextQuestion({ section, answers, onAnswer, disabled }: QuestionU
         const number = getItemNumber(section, index)
 
         return (
-          <label className="block space-y-2" key={number}>
-            <span className="text-sm font-medium">Question {number}</span>
-            {item.text ? <span className="block whitespace-pre-wrap text-sm text-default-500">{item.text}</span> : null}
-            {hasWordBank ? (
-              <select
-                className="w-full rounded-xl border border-default-200 bg-background px-3 py-2 text-sm disabled:opacity-50"
-                disabled={disabled}
-                onChange={(event) => onAnswer(number, event.target.value)}
-                value={answers[number] || ''}
-              >
-                <option value="">Select answer</option>
-                {section.options?.map((option) => (
-                  <option key={formatOption(option)} value={formatOption(option)}>
-                    {formatOption(option)}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <Input disabled={disabled} onChange={(event) => onAnswer(number, event.target.value)} value={answers[number] || ''} variant="primary" />
-            )}
+          <label className="flex items-start gap-3 border-b border-border/40 py-3 last:border-0" key={number}>
+            <QuestionPill color={color} n={number} />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              {item.text ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{item.text}</p> : null}
+              {hasWordBank ? (
+                <div className="relative max-w-xs">
+                  <select
+                    className="h-8 w-full cursor-pointer appearance-none rounded-lg border border-border bg-white px-3 pr-8 text-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
+                    disabled={disabled}
+                    onChange={(event) => onAnswer(number, event.target.value)}
+                    value={answers[number] || ''}
+                  >
+                    <option value="">Select...</option>
+                    {section.options?.map((option) => (
+                      <option key={formatOption(option)} value={formatOption(option)}>
+                        {formatOption(option)}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={12} />
+                </div>
+              ) : (
+                <input
+                  className="h-8 w-full rounded-lg border border-border bg-white px-3 text-sm transition-all placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
+                  disabled={disabled}
+                  onChange={(event) => onAnswer(number, event.target.value)}
+                  placeholder="Type your answer..."
+                  type="text"
+                  value={answers[number] || ''}
+                />
+              )}
+            </div>
           </label>
         )
       })}
 
-      {fallbackNumbers.map((number) => (
-        <label className="block space-y-2" key={number}>
-          <span className="text-sm font-medium">Question {number}</span>
-          <Input disabled={disabled} onChange={(event) => onAnswer(number, event.target.value)} value={answers[number] || ''} variant="primary" />
+      {extraNumbers.map((number) => (
+        <label className="flex items-center gap-3 border-b border-border/40 py-3 last:border-0" key={number}>
+          <QuestionPill color={color} n={number} />
+          <input
+            className="h-8 flex-1 rounded-lg border border-border bg-white px-3 text-sm transition-all placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
+            disabled={disabled}
+            onChange={(event) => onAnswer(number, event.target.value)}
+            placeholder="Type your answer..."
+            type="text"
+            value={answers[number] || ''}
+          />
         </label>
       ))}
     </div>
