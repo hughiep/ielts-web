@@ -3,8 +3,11 @@ import './globals.css'
 import '@/config'
 
 import type { Metadata } from 'next'
+import { Inter } from 'next/font/google'
 
 import { Providers } from './providers'
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata: Metadata = {
   title: 'IELTS Reading Practice',
@@ -18,7 +21,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="antialiased">
+      <body className={`${inter.variable} antialiased`}>
         <Providers>{children}</Providers>
       </body>
     </html>

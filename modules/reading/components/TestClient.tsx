@@ -16,6 +16,7 @@ import {
   User,
   X,
 } from 'lucide-react'
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
 
@@ -64,6 +65,8 @@ export function TestClient({ book, test }: { book: string; test: ReadingTest }) 
   const allProgress = answerProgress(allQuestionNumbers, answers)
   const passageNumbers = passage.questions.flatMap(sectionNumbers)
   const passageProgress = answerProgress(passageNumbers, answers)
+  const previousPassage = test.passages[activePassage - 1]
+  const nextPassage = test.passages[activePassage + 1]
   const timerLow = seconds < 300
 
   useEffect(() => {
@@ -157,7 +160,7 @@ export function TestClient({ book, test }: { book: string; test: ReadingTest }) 
   }
 
   return (
-    <div className="flex min-h-[calc(100vh-10rem)] flex-col overflow-hidden rounded-3xl border border-border bg-background shadow-sm">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
       <header className="z-20 shrink-0 border-b border-border bg-white shadow-sm">
         <div className="flex h-12 items-center gap-3 px-4">
           <div className="flex shrink-0 items-center gap-2">
@@ -214,20 +217,20 @@ export function TestClient({ book, test }: { book: string; test: ReadingTest }) 
               {navOpen ? (
                 <div className="absolute right-0 top-10 z-50 w-44 overflow-hidden rounded-xl border border-border bg-white shadow-lg">
                   {[
-                    { icon: LayoutDashboard, label: 'Dashboard' },
-                    { icon: History, label: 'History' },
-                    { icon: BarChart2, label: 'Insights' },
-                    { icon: Bookmark, label: 'Bookmarks' },
-                  ].map(({ icon: Icon, label }) => (
-                    <button
+                    { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+                    { href: '/history', icon: History, label: 'History' },
+                    { href: '/insights', icon: BarChart2, label: 'Insights' },
+                    { href: '/bookmarks', icon: Bookmark, label: 'Bookmarks' },
+                  ].map(({ href, icon: Icon, label }) => (
+                    <Link
                       className="flex w-full items-center gap-2.5 px-3 py-2 text-sm text-foreground transition-colors hover:bg-muted/60"
                       key={label}
                       onClick={() => setNavOpen(false)}
-                      type="button"
+                      href={href}
                     >
                       <Icon className="text-muted-foreground" size={14} />
                       {label}
-                    </button>
+                    </Link>
                   ))}
                 </div>
               ) : null}
@@ -259,9 +262,15 @@ export function TestClient({ book, test }: { book: string; test: ReadingTest }) 
             <PassagePanel
               book={book}
               isBookmarked={bookmarkedPassages.has(passage.passage)}
+              answeredCount={passageProgress.answered}
+              nextLabel={nextPassage ? `Passage ${nextPassage.passage}` : undefined}
+              onNext={nextPassage ? () => setActivePassage(activePassage + 1) : undefined}
+              onPrevious={previousPassage ? () => setActivePassage(activePassage - 1) : undefined}
               onToggleBookmark={togglePassageBookmark}
               passage={passage}
+              previousLabel={previousPassage ? `Passage ${previousPassage.passage}` : undefined}
               testId={test.test}
+              totalCount={passageProgress.total}
             />
           </Panel>
 

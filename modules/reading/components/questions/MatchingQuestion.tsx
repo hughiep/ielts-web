@@ -23,7 +23,7 @@ export function MatchingQuestion({ section, answers, onAnswer, disabled }: Quest
   return (
     <div>
       {options.length ? (
-          <div className="space-y-1 border-b border-border/40 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+        <div className="space-y-1 border-b border-border/40 bg-muted/30 px-3 py-3 text-sm font-normal text-muted-foreground">
           {options.map((option) => (
             <p key={option.value}>
               {option.display}
@@ -39,10 +39,10 @@ export function MatchingQuestion({ section, answers, onAnswer, disabled }: Quest
           <label className="flex items-center gap-3 border-b border-border/40 py-3 last:border-0" key={number}>
             <QuestionPill color={color} n={number} />
             <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-              {item.text ? <p className="flex-1 whitespace-pre-wrap text-sm leading-relaxed text-foreground">{item.text}</p> : null}
+              {item.text ? <p className="flex-1 whitespace-pre-wrap text-[15px] font-normal leading-7 text-foreground">{item.text}</p> : null}
               <div className="relative shrink-0">
                 <select
-                  className="h-8 min-w-[100px] cursor-pointer appearance-none rounded-lg border border-border bg-white px-3 pr-8 text-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
+                  className="h-10 min-w-[120px] cursor-pointer appearance-none rounded-lg border border-border bg-white px-3 pr-8 text-[15px] font-normal transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
                   disabled={disabled}
                   onChange={(event) => onAnswer(number, event.target.value)}
                   value={answers[number] || ''}

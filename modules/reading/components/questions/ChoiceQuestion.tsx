@@ -29,7 +29,7 @@ export function ChoiceQuestion({ section, answers, onAnswer, disabled }: Questio
           <div className="border-b border-border/40 py-4 last:border-0" key={number}>
             <div className="mb-3 flex items-start gap-3">
               <QuestionPill color={color} n={number} />
-              {item.text ? <p className="flex-1 whitespace-pre-wrap text-sm leading-relaxed text-foreground">{item.text}</p> : null}
+              {item.text ? <p className="flex-1 whitespace-pre-wrap text-[15px] font-normal leading-7 text-foreground">{item.text}</p> : null}
             </div>
             <div className="ml-9 space-y-1.5">
               {choices.map(([value, label]) => {
@@ -37,7 +37,7 @@ export function ChoiceQuestion({ section, answers, onAnswer, disabled }: Questio
 
                 return (
                   <button
-                    className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-all ${
+                    className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-[15px] font-normal transition-all ${
                       selected ? 'border-primary bg-primary/5 text-foreground' : 'border-border bg-white text-foreground hover:border-primary/30 hover:bg-muted/30'
                     }`}
                     disabled={disabled}
@@ -61,7 +61,7 @@ export function ChoiceQuestion({ section, answers, onAnswer, disabled }: Questio
         <label className="flex items-center gap-3 border-b border-border/40 py-3 last:border-0" key={number}>
           <QuestionPill color={color} n={number} />
           <select
-            className="h-8 rounded-lg border border-border bg-white px-3 text-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
+            className="h-10 rounded-lg border border-border bg-white px-3 text-[15px] font-normal transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
             disabled={disabled}
             onChange={(event) => onAnswer(number, event.target.value)}
             value={answers[number] || ''}

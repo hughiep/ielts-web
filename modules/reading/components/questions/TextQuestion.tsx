@@ -16,12 +16,12 @@ export function TextQuestion({ section, answers, onAnswer, disabled }: QuestionU
 
   return (
     <div>
-      {section.example ? <div className="border-b border-border/40 py-2 text-xs text-muted-foreground">Example: {section.example.text} Answer: {section.example.answer}</div> : null}
+      {section.example ? <div className="border-b border-border/40 py-2 text-sm font-normal text-muted-foreground">Example: {section.example.text} Answer: {section.example.answer}</div> : null}
 
       {hasWordBank ? (
-        <div className="flex flex-wrap gap-1.5 border-b border-border/40 py-2 text-xs text-muted-foreground">
+        <div className="flex flex-wrap gap-1.5 border-b border-border/40 py-3 text-sm text-muted-foreground">
           {section.options?.map((option) => (
-            <span key={formatOption(option)} className="rounded border border-border bg-white px-2 py-0.5 font-medium text-foreground">
+            <span key={formatOption(option)} className="rounded-md border border-border bg-white px-2.5 py-1 font-medium text-foreground">
               {formatOption(option)}
             </span>
           ))}
@@ -35,11 +35,11 @@ export function TextQuestion({ section, answers, onAnswer, disabled }: QuestionU
           <label className="flex items-start gap-3 border-b border-border/40 py-3 last:border-0" key={number}>
             <QuestionPill color={color} n={number} />
             <div className="min-w-0 flex-1 space-y-1.5">
-              {item.text ? <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">{item.text}</p> : null}
+              {item.text ? <p className="whitespace-pre-wrap text-[15px] font-normal leading-7 text-foreground">{item.text}</p> : null}
               {hasWordBank ? (
                 <div className="relative max-w-xs">
                   <select
-                    className="h-8 w-full cursor-pointer appearance-none rounded-lg border border-border bg-white px-3 pr-8 text-sm transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
+                    className="h-10 w-full cursor-pointer appearance-none rounded-lg border border-border bg-white px-3 pr-8 text-[15px] font-normal transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
                     disabled={disabled}
                     onChange={(event) => onAnswer(number, event.target.value)}
                     value={answers[number] || ''}
@@ -55,7 +55,7 @@ export function TextQuestion({ section, answers, onAnswer, disabled }: QuestionU
                 </div>
               ) : (
                 <input
-                  className="h-8 w-full rounded-lg border border-border bg-white px-3 text-sm transition-all placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
+                  className="h-10 w-full rounded-lg border border-border bg-white px-3 text-[15px] font-normal transition-all placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
                   disabled={disabled}
                   onChange={(event) => onAnswer(number, event.target.value)}
                   placeholder="Type your answer..."
@@ -72,7 +72,7 @@ export function TextQuestion({ section, answers, onAnswer, disabled }: QuestionU
         <label className="flex items-center gap-3 border-b border-border/40 py-3 last:border-0" key={number}>
           <QuestionPill color={color} n={number} />
           <input
-            className="h-8 flex-1 rounded-lg border border-border bg-white px-3 text-sm transition-all placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
+            className="h-10 flex-1 rounded-lg border border-border bg-white px-3 text-[15px] font-normal transition-all placeholder:text-muted-foreground/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-50"
             disabled={disabled}
             onChange={(event) => onAnswer(number, event.target.value)}
             placeholder="Type your answer..."
