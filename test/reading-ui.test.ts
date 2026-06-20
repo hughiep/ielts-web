@@ -44,6 +44,10 @@ describe('reading exam ui helpers', () => {
     })
   })
 
+  it('returns zero progress for empty question lists', () => {
+    expect(answerProgress([], {})).toEqual({ answered: 0, total: 0, percent: 0 })
+  })
+
   it('maps question types to generated-ui badge colors', () => {
     expect(badgeColorForType('SUMMARY_COMPLETION')).toBe('blue')
     expect(badgeColorForType('MATCHING')).toBe('amber')
