@@ -17,6 +17,14 @@ function normalizeWhitespace(value: string) {
   return value.replace(/\s+/g, ' ').trim()
 }
 
+export function normalizePassageText(value: string) {
+  return value
+    .split(/\n{2,}/)
+    .map((paragraph) => normalizeWhitespace(paragraph))
+    .filter(Boolean)
+    .join('\n\n')
+}
+
 function findTextIndex(haystack: string, needle: string) {
   const normalizedNeedle = normalizeWhitespace(needle)
   if (!normalizedNeedle) return -1
@@ -101,7 +109,7 @@ function normalizeBook(book: ReadingBook): ReadingBook {
       ...test,
       passages: test.passages.map((passage) => ({
         ...passage,
-        text: normalizeWhitespace(passage.text),
+        text: normalizePassageText(passage.text),
         questions: passage.questions.map(normalizeSection),
       })),
     })),

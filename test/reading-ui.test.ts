@@ -8,6 +8,7 @@ import {
   questionNumbersForSection,
 } from '../modules/reading/components/exam-ui'
 import type { QuestionSection } from '../modules/reading/types'
+import { normalizePassageText } from '../modules/reading/data'
 
 describe('reading exam ui helpers', () => {
   it('collects item, statement, and answer-map question numbers without duplicates', () => {
@@ -48,5 +49,11 @@ describe('reading exam ui helpers', () => {
     expect(badgeColorForType('MATCHING')).toBe('amber')
     expect(badgeColorForType('TFNG')).toBe('green')
     expect(badgeColorForType('MULTIPLE_CHOICE')).toBe('purple')
+  })
+
+  it('preserves blank lines between passage paragraphs', () => {
+    const raw = 'Title\n\nFirst   paragraph with\nwrapped text.\n\nSecond paragraph.'
+
+    expect(normalizePassageText(raw)).toBe('Title\n\nFirst paragraph with wrapped text.\n\nSecond paragraph.')
   })
 })
