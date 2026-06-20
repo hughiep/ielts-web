@@ -38,4 +38,31 @@ describe('scoreAnswers', () => {
       correctAnswer: 'preserve',
     })
   })
+
+  it('accepts alternative answer-key forms', async () => {
+    const { scoreAnswers } = await import('../modules/reading/scoring')
+    const alternativeTest: ReadingTest = {
+      ...testData,
+      passages: [
+        {
+          ...testData.passages[0],
+          questions: [
+            {
+              range: '1-2',
+              type: 'SENTENCE_COMPLETION',
+              instruction: 'Complete the sentences.',
+              items: [
+                { number: 1, text: 'A', answer: 'locality // distribution' },
+                { number: 2, text: 'B', answer: 'will / may / could become extinct' },
+              ],
+            },
+          ],
+        },
+      ],
+    }
+
+    const result = scoreAnswers(alternativeTest, { '1': 'Distribution', '2': 'may become extinct' })
+
+    expect(result.score).toBe(2)
+  })
 })
