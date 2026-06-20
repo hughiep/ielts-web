@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   answerProgress,
   badgeColorForType,
+  diagramSourceForSection,
   formatCountdown,
   passageParagraphs,
   questionNumbersForSection,
@@ -59,5 +60,13 @@ describe('reading exam ui helpers', () => {
     const raw = 'Title\n\nFirst   paragraph with\nwrapped text.\n\nSecond paragraph.'
 
     expect(normalizePassageText(raw)).toBe('Title\n\nFirst paragraph with wrapped text.\n\nSecond paragraph.')
+  })
+
+  it('uses section diagram source before passage fallback', () => {
+    expect(diagramSourceForSection({ source: 'diagram-a.png' }, ['fallback.png'])).toBe('diagram-a.png')
+  })
+
+  it('uses first passage diagram when section has no source', () => {
+    expect(diagramSourceForSection({}, ['diagram-b.png'])).toBe('diagram-b.png')
   })
 })

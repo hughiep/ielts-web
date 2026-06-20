@@ -93,3 +93,7 @@ export function formatOption(option: string | { id: string; text: string }) {
 export function optionValue(option: string | { id: string; text: string }) {
   return typeof option === 'string' ? option : option.id
 }
+
+export function diagramSourceForSection(section: Pick<QuestionSection, 'source'>, passageDiagrams: string[]) {
+  return section.source || passageDiagrams[0] || ''
+}
